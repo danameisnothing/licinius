@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from "$app/forms";
     import type { PageProps } from "./$types";
-    import { APP_NAME } from "#lib/constants/index.ts";
+    import { LICINIUS_APP_NAME } from "#lib/constants/constants.ts";
 
     let { form }: PageProps = $props();
 
@@ -12,7 +12,7 @@
 <!-- https://github.com/open-webui/open-webui/blob/main/src/routes/%2Blayout.svelte -->
 <svelte:head>
     <!-- TODO: dynamic title! -->
-    <title>{APP_NAME}</title>
+    <title>{LICINIUS_APP_NAME}</title>
 </svelte:head>
 
 <!-- TODO: client-side validation? -->
