@@ -1,10 +1,27 @@
 <script lang="ts">
-    let test: number = $state(0);
+	import { enhance } from "$app/forms";
+    import type { PageProps } from "./$types";
+    import { APP_NAME } from "#lib/constants/index.ts";
+
+    let { form }: PageProps = $props();
+
+    async function handle_submit(ev: SubmitEvent) {
+    }
 </script>
 
-<h1>I have no idea what I'm doing(tm)</h1>
-<p>thy button press : {test}</p>
+<!-- https://github.com/open-webui/open-webui/blob/main/src/routes/%2Blayout.svelte -->
+<svelte:head>
+    <!-- TODO: dynamic title! -->
+    <title>{APP_NAME}</title>
+</svelte:head>
+
+<!-- TODO: client-side validation? -->
+<!-- https://svelte.dev/docs/kit/form-actions#Anatomy-of-an-action-Validation-errors -->
+<!-- https://svelte.dev/playground/167e7c7a05844e3dab686b4257641d73?version=5.61.0 -->
+<form method="POST" action="?/submit" use:enhance onsubmit={handle_submit}>
+    <label>Enter repo URL here : <input type="text" name="repo_url" class="outline-2 outline-cyan-400" value="{form?.url ?? ''}"></label>
+    {#if form?.generic_error}
+        <p>error message : {form.message}</p>
+    {/if}
+</form>
 <!-- https://svelte.dev/docs/svelte/compiler-warnings#non_reactive_update -->
-<button onclick={() => {
-    test++;
-}}>a</button>
