@@ -3,6 +3,7 @@ import { tryCatch } from '#lib/utils/try-catch.ts';
 import { fail } from '@sveltejs/kit';
 import { validateRepoURL } from '#lib/utils/url-validate.ts';
 import { Octokit } from 'octokit';
+import { GitHubProvider } from '#lib/providers/github.ts';
 import { GITHUB_API_KEY } from '$app/env/private';
 
 export const actions = {
@@ -51,8 +52,14 @@ export const actions = {
 			});
 		// good enuff?
 
+        const github = new GitHubProvider({api_key: GITHUB_API_KEY});
+        console.log(await github.getFiles({
+            owner: path_parts[0],
+            repo: path_parts[1]
+        }));
+
 		// TODO: check for undefined API key?
-		const octokit = new Octokit({
+		/*const octokit = new Octokit({
 			auth: GITHUB_API_KEY
 		});
 		// TODO: wrap with tryCatch
@@ -62,7 +69,7 @@ export const actions = {
 			owner: path_parts[0],
 			repo: path_parts[1]
 		}); // TODO: grab license {license.spdx_id}
-		// TODO: research if this REST API differentiate between GPL-2.0-only and GPL-2.0-or-later and the like?
+		
 		const {
 			data: { tree, sha }
 		} = await octokit.rest.git.getTree({
@@ -79,7 +86,7 @@ export const actions = {
 		console.log('');
 		console.log(tree);
 		console.log('');
-		console.log((await octokit.rest.rateLimit.get()).data.rate);
+		console.log((await octokit.rest.rateLimit.get()).data.rate);*/
 
 		await new Promise((resolve) => setTimeout(resolve, 1000));
 
