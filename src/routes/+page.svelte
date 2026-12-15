@@ -18,6 +18,7 @@
 <!-- TODO: client-side validation? -->
 <!-- https://svelte.dev/docs/kit/form-actions#Anatomy-of-an-action-Validation-errors -->
 <!-- https://svelte.dev/playground/167e7c7a05844e3dab686b4257641d73?version=5.61.0 -->
+<!-- TODO: feedback while submitting (awaiting response) -->
 <form method="POST" action="?/submit" use:enhance onsubmit={handle_submit}>
     <label>Enter repo URL here : <input type="text" name="repo_url" class="outline-2 outline-cyan-400" value="{form?.url ?? ''}"></label>
     {#if form?.generic_error}
