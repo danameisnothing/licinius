@@ -1,6 +1,7 @@
 import type { Actions } from './$types';
 import { tryCatch } from '#lib/utils/try-catch.ts';
 import { fail } from '@sveltejs/kit';
+import { validateRepoURL } from '#lib/utils/url-validate.ts';
 import { Octokit } from 'octokit';
 import { GITHUB_API_KEY } from '$app/env/private';
 
@@ -17,23 +18,19 @@ export const actions = {
 				message: 'Required `repo_url` field not specified / `repo_url` field is empty',
 				url: target_url
 			});
-		const parsed = URL.parse(target_url.toString());
-		if (!parsed)
-			return fail(400, {
+        const parse_res = validateRepoURL(target_url.toString());
+        if (!parse_res.data) return fail(400, {
 				generic_error: true,
-				message: 'Invalid URL format received',
+				message: parse_res.err,
 				url: target_url
 			});
-		if (parsed.port !== '')
-			return fail(400, {
-				generic_error: true,
-				message: 'Invalid port specified',
-				url: target_url
-			});
+
+		const parsed = URL.parse(target_url.toString())!;
 		// https://stackoverflow.com/a/13673475
 		// TODO: constants for providers somehow?
 		// TODO: support GitLab
 		// TODO: this just won't support independent Git providers?
+        // TODO: add this to validateRepoURL's logic, once we get proper provider registration?
 		if (parsed.hostname !== 'github.com')
 			return fail(400, {
 				generic_error: true,
@@ -41,8 +38,11 @@ export const actions = {
 				url: target_url
 			});
 		// FIXME: below validation ASSUMES GitHub! Split onto lib!
-		// Trim the trailing slash
-		const path_parts: string[] = parsed.pathname.substring(1).split('/');
+		// Trim the trailing slash, and filter for leading slash in URL causing failure in validation (e.g. `https://github.com/torvalds/linux/`, where the leading slash would cause the array length to not be equal to 2)
+		const path_parts: string[] = parsed.pathname
+			.substring(1)
+			.split('/')
+			.filter((e) => e !== '');
 		if (path_parts.length !== 2)
 			return fail(400, {
 				generic_error: true,
@@ -55,6 +55,7 @@ export const actions = {
 		const octokit = new Octokit({
 			auth: GITHUB_API_KEY
 		});
+		// TODO: wrap with tryCatch
 		const {
 			data: { default_branch, license }
 		} = await octokit.rest.repos.get({
@@ -62,17 +63,23 @@ export const actions = {
 			repo: path_parts[1]
 		}); // TODO: grab license {license.spdx_id}
 		// TODO: research if this REST API differentiate between GPL-2.0-only and GPL-2.0-or-later and the like?
+		const {
+			data: { tree, sha }
+		} = await octokit.rest.git.getTree({
+			owner: path_parts[0],
+			repo: path_parts[1],
+			tree_sha: default_branch, // neat, "The SHA1 value *or ref (branch or tag) name of the tree*."
+			recursive: 'true' // FIXME: is this required?
+		});
+        // https://bobbyhadz.com/blog/javascript-includes-case-insensitive
+		const candidates = tree.filter((e) => {
+            const cand = e.path.toLowerCase();
+            return e.type === 'blob' && (cand.includes("LICENSE".toLowerCase()) || cand.includes("COPYING".toLowerCase()) || cand.includes("requirements.txt"))
+        });
 		console.log('');
-		console.log(
-			await octokit.rest.git.getTree({
-				owner: path_parts[0],
-				repo: path_parts[1],
-				tree_sha: default_branch, // neat, "The SHA1 value *or ref (branch or tag) name of the tree*."
-				recursive: 'true' // FIXME: is this required?
-			})
-		);
+		console.log(tree);
 		console.log('');
-		console.log(await octokit.rest.rateLimit.get());
+		console.log((await octokit.rest.rateLimit.get()).data.rate);
 
 		await new Promise((resolve) => setTimeout(resolve, 1000));
 

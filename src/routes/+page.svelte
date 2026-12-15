@@ -20,6 +20,7 @@
 <!-- https://svelte.dev/playground/167e7c7a05844e3dab686b4257641d73?version=5.61.0 -->
 <!-- TODO: feedback while submitting (awaiting response) -->
 <form method="POST" action="?/submit" use:enhance onsubmit={handle_submit}>
+    <!-- TODO: enable history by the browser or not? -->
     <label>Enter repo URL here : <input type="text" name="repo_url" class="outline-2 outline-cyan-400" value="{form?.url ?? ''}"></label>
     {#if form?.generic_error}
         <p>error message : {form.message}</p>
