@@ -53,40 +53,16 @@ export const actions = {
 		// good enuff?
 
         const github = new GitHubProvider({api_key: GITHUB_API_KEY});
-        console.log(await github.getFiles({
+        const surface_query_result = await github.getFiles({
             owner: path_parts[0],
             repo: path_parts[1]
-        }));
+        });
+		// TODO: once we get the files, if none match our pre-determined filters, we immediately bail with non-supported repo found (unless the user also chose an option for deep scan (only for detecting unattributed material))
 
 		// TODO: check for undefined API key?
 		/*const octokit = new Octokit({
 			auth: GITHUB_API_KEY
-		});
-		// TODO: wrap with tryCatch
-		const {
-			data: { default_branch, license }
-		} = await octokit.rest.repos.get({
-			owner: path_parts[0],
-			repo: path_parts[1]
-		}); // TODO: grab license {license.spdx_id}
-		
-		const {
-			data: { tree, sha }
-		} = await octokit.rest.git.getTree({
-			owner: path_parts[0],
-			repo: path_parts[1],
-			tree_sha: default_branch, // neat, "The SHA1 value *or ref (branch or tag) name of the tree*."
-			recursive: 'true' // FIXME: is this required?
-		});
-        // https://bobbyhadz.com/blog/javascript-includes-case-insensitive
-		const candidates = tree.filter((e) => {
-            const cand = e.path.toLowerCase();
-            return e.type === 'blob' && (cand.includes("LICENSE".toLowerCase()) || cand.includes("COPYING".toLowerCase()) || cand.includes("requirements.txt"))
-        });
-		console.log('');
-		console.log(tree);
-		console.log('');
-		console.log((await octokit.rest.rateLimit.get()).data.rate);*/
+		});*/
 
 		await new Promise((resolve) => setTimeout(resolve, 1000));
 

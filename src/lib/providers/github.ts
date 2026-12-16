@@ -37,6 +37,7 @@ export class GitHubProvider {
 			owner: owner,
 			repo: repo
 		}));
+        this.last_quota = Number.parseInt(res_repo?.headers['x-ratelimit-remaining']!);
         // yikes : https://dev.to/maafaishal/ts-expect-error-over-ts-ignore-in-typescript-5140
         // @ts-expect-error
         if (repo_fail && repo_fail.status === 404) return {
@@ -55,16 +56,22 @@ export class GitHubProvider {
 			tree_sha: res_repo!.data.default_branch, // neat, "The SHA1 value *or ref (branch or tag) name of the tree*."
 			recursive: 'true' // FIXME: is this required?
 		}));
+        this.last_quota = Number.parseInt(res_files?.headers['x-ratelimit-remaining']!);
         if (tree_fail) return {
             code: GitHubResponseError.TreeFetchUnknownError,
             value: null
         };
-        console.log(res_files.data.tree.map(e => e.path));
-        console.log(res_files.data.sha);
+        /* TODO:
+        https://bobbyhadz.com/blog/javascript-includes-case-insensitive
+		const candidates = tree.filter((e) => {
+            const cand = e.path.toLowerCase();
+            return e.type === 'blob' && (cand.includes("LICENSE".toLowerCase()) || cand.includes("COPYING".toLowerCase()) || cand.includes("requirements.txt"))
+        });
+        console.log(res_files.data.sha);*/
 
         return {
             code: GitHubResponseError.Success,
-            value: null
+            value: res_files.data.tree.map(e => e.path)
         };
     }
 }
