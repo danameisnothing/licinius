@@ -8,65 +8,79 @@ type RepoParameters = {
 	owner: string;
 	repo: string;
 };
-type FileResult = {
+type FilesResult = {
     code: GitHubResponseError;
     value: string[] | null;
 };
+type FileContentResult = {
+    code: GitHubResponseError;
+    value: string | null;
+}
 
 export enum GitHubResponseError {
     Success,
     RepoFetchUnknownError,
     RepoNotFound,
     TreeFetchUnknownError,
+    ContentFetchUnknownError
 };
 
+// TODO: LOGGING! at least `console.log()`!
 // https://github.com/open-webui/open-webui/blob/main/src/lib/utils/audio.ts#L14
 export class GitHubProvider {
 	private octokit: Octokit;
 	private last_quota: number;
     private owner_target: string;
     private repo_target: string;
+    private main_branch: string;
 
 	constructor({ api_key }: InitParameters) {
 		this.octokit = new Octokit({
 			auth: api_key
 		});
         // placeholders
+        // TODO: replace with classes or something?
 		this.last_quota = 0;
         this.owner_target = "";
         this.repo_target = "";
+        this.main_branch = "";
 	}
 
     public get quotaRemaining(): number {
         return this.last_quota;
     }
 
-    public async setTargetRepo({ owner, repo }: RepoParameters): Promise<undefined> {
-
-    }
-
-	public async getFiles({ owner, repo }: FileParameters): Promise<FileResult> {
+    public async setTargetRepo({ owner, repo }: RepoParameters): Promise<GitHubResponseError> {
         const {data: res_repo, err: repo_fail} = await tryCatch(this.octokit.rest.repos.get({
 			owner: owner,
 			repo: repo
 		}));
         this.last_quota = Number.parseInt(res_repo?.headers['x-ratelimit-remaining']!);
+
         // yikes : https://dev.to/maafaishal/ts-expect-error-over-ts-ignore-in-typescript-5140
         // @ts-expect-error
-        if (repo_fail && repo_fail.status === 404) return {
-            code: GitHubResponseError.RepoNotFound,
-            value: null
-        };
-        else if (repo_fail) return {
+        if (repo_fail && repo_fail.status === 404) return GitHubResponseError.RepoNotFound;
+        else if (repo_fail) return GitHubResponseError.RepoFetchUnknownError;
+
+        this.owner_target = owner;
+        this.repo_target = repo;
+        this.main_branch = res_repo.data.default_branch;
+
+        return GitHubResponseError.Success;
+    }
+
+	public async getFiles(): Promise<FilesResult> {
+        // TODO: improve check method!
+        if (this.main_branch === '' || this.owner_target === '' || this.repo_target === '') return {
             code: GitHubResponseError.RepoFetchUnknownError,
             value: null
         };
 
         // TODO: research if this REST API differentiate between GPL-2.0-only and GPL-2.0-or-later and the like?
         const {data: res_files, err: tree_fail} = await tryCatch(this.octokit.rest.git.getTree({
-			owner: owner,
-			repo: repo,
-			tree_sha: res_repo!.data.default_branch, // neat, "The SHA1 value *or ref (branch or tag) name of the tree*."
+			owner: this.owner_target,
+			repo: this.repo_target,
+			tree_sha: this.main_branch, // neat, "The SHA1 value *or ref (branch or tag) name of the tree*."
 			recursive: 'true' // FIXME: is this required?
 		}));
         this.last_quota = Number.parseInt(res_files?.headers['x-ratelimit-remaining']!);
@@ -84,8 +98,30 @@ export class GitHubProvider {
 
         return {
             code: GitHubResponseError.Success,
-            value: res_files.data.tree.map(e => e.path)
+            value: res_files.data.tree.filter(e => e.type === 'blob').map(e => e.path)
         };
+    }
+
+    public async getContent(file_name: string): Promise<FileContentResult> {
+        const {data: content, err: file_fail} = await tryCatch(this.octokit.rest.repos.getContent({
+			owner: this.owner_target,
+			repo: this.repo_target,
+			path: file_name, // neat, "The SHA1 value *or ref (branch or tag) name of the tree*."
+            ref: this.main_branch
+		}));
+        this.last_quota = Number.parseInt(content?.headers['x-ratelimit-remaining']!);
+        if (file_fail) return {
+            code: GitHubResponseError.ContentFetchUnknownError,
+            value: null
+        }
+
+        // huh : https://www.digitalocean.com/community/tutorials/how-to-encode-and-decode-strings-with-base64-in-javascript#decoding-a-base64-string-with-atob
+        // @ts-expect-error
+        console.log(atob(content.data['content']));
+        return {
+            code: GitHubResponseError.Success,
+            value: null // TODO:
+        }
     }
 }
 

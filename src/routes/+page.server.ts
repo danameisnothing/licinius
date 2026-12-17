@@ -53,11 +53,15 @@ export const actions = {
 		// good enuff?
 
         const github = new GitHubProvider({api_key: GITHUB_API_KEY});
-        const surface_query_result = await github.getFiles({
+        const set_repo_res = await github.setTargetRepo({
             owner: path_parts[0],
             repo: path_parts[1]
         });
+		console.log(set_repo_res);
+		// TODO: error handling!
+		//console.log(await github.getContent("FreeBSD_old/run.rb"));
 		// TODO: once we get the files, if none match our pre-determined filters, we immediately bail with non-supported repo found (unless the user also chose an option for deep scan (only for detecting unattributed material))
+		// TODO: for the filters, we run with some kind of registerFilter("requirements.txt", function) for specific languages?
 
 		// TODO: check for undefined API key?
 		/*const octokit = new Octokit({
