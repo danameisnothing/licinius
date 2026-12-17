@@ -4,7 +4,7 @@ import { tryCatch } from '#lib/utils/try-catch.ts';
 type InitParameters = {
 	api_key: string;
 };
-type FileParameters = {
+type RepoParameters = {
 	owner: string;
 	repo: string;
 };
@@ -24,15 +24,28 @@ export enum GitHubResponseError {
 export class GitHubProvider {
 	private octokit: Octokit;
 	private last_quota: number;
+    private owner_target: string;
+    private repo_target: string;
 
 	constructor({ api_key }: InitParameters) {
 		this.octokit = new Octokit({
 			auth: api_key
 		});
-		this.last_quota = 0; // placeholder
+        // placeholders
+		this.last_quota = 0;
+        this.owner_target = "";
+        this.repo_target = "";
 	}
 
-	async getFiles({ owner, repo }: FileParameters): Promise<FileResult> {
+    public get quotaRemaining(): number {
+        return this.last_quota;
+    }
+
+    public async setTargetRepo({ owner, repo }: RepoParameters): Promise<undefined> {
+
+    }
+
+	public async getFiles({ owner, repo }: FileParameters): Promise<FileResult> {
         const {data: res_repo, err: repo_fail} = await tryCatch(this.octokit.rest.repos.get({
 			owner: owner,
 			repo: repo
