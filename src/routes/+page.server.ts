@@ -3,7 +3,7 @@ import { tryCatch } from '#lib/utils/try-catch.ts';
 import { fail } from '@sveltejs/kit';
 import { validateRepoURL } from '#lib/utils/url-validate.ts';
 import { Octokit } from 'octokit';
-import { GitHubProvider } from '#lib/providers/github.ts';
+import { GitHubProvider, GitHubResponseError } from '#lib/providers/github.ts';
 import { GITHUB_API_KEY } from '$app/env/private';
 
 export const actions = {
@@ -57,7 +57,25 @@ export const actions = {
             owner: path_parts[0],
             repo: path_parts[1]
         });
-		console.log(set_repo_res);
+		if (set_repo_res != GitHubResponseError.Success) {
+			const cond = set_repo_res == GitHubResponseError.RepoNotFound;
+			return fail(cond ? 404 : 400, {
+				generic_error: true,
+				message: cond ? 'Requested GitHub repository is not found' : 'An unknown error occured while fetching the target GitHub repository',
+				url: target_url
+			});
+		}
+
+		const file_res = await github.getFiles();
+		if (file_res.code != GitHubResponseError.Success) {
+			return fail(400, {
+				generic_error: true,
+				message: 'An unknown error occured while gathering files from the target GitHub repository',
+				url: target_url
+			})
+		}
+
+		console.log(file_res.value);
 		// TODO: error handling!
 		//console.log(await github.getContent("FreeBSD_old/run.rb"));
 		// TODO: once we get the files, if none match our pre-determined filters, we immediately bail with non-supported repo found (unless the user also chose an option for deep scan (only for detecting unattributed material))
