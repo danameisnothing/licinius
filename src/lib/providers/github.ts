@@ -115,12 +115,11 @@ export class GitHubProvider {
             value: null
         }
 
-        // huh : https://www.digitalocean.com/community/tutorials/how-to-encode-and-decode-strings-with-base64-in-javascript#decoding-a-base64-string-with-atob
-        // @ts-expect-error
-        console.log(atob(content.data['content']));
         return {
             code: GitHubResponseError.Success,
-            value: null // TODO:
+            // huh : https://www.digitalocean.com/community/tutorials/how-to-encode-and-decode-strings-with-base64-in-javascript#decoding-a-base64-string-with-atob
+            // @ts-expect-error
+            value: atob(content.data['content'])
         }
     }
 }

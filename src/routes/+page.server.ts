@@ -5,6 +5,8 @@ import { validateRepoURL } from '#lib/utils/url-validate.ts';
 import { Octokit } from 'octokit';
 import { GitHubProvider, GitHubResponseError } from '#lib/providers/github.ts';
 import { GITHUB_API_KEY } from '$app/env/private';
+import { getValidAnalyzers } from '#lib/analyzers/register.ts';
+import '#lib/analyzers/includers.ts';
 
 export const actions = {
 	submit: async ({ request }) => {
@@ -19,19 +21,19 @@ export const actions = {
 				message: 'Required `repo_url` field not specified / `repo_url` field is empty',
 				url: target_url
 			});
-        const parse_res = validateRepoURL(target_url.toString());
-        if (!parse_res.data) return fail(400, {
-				generic_error: true,
-				message: parse_res.err,
-				url: target_url
-			});
+		const parse_res = validateRepoURL(target_url.toString());
+		if (!parse_res.data) return fail(400, {
+			generic_error: true,
+			message: parse_res.err,
+			url: target_url
+		});
 
 		const parsed = URL.parse(target_url.toString())!;
 		// https://stackoverflow.com/a/13673475
 		// TODO: constants for providers somehow?
 		// TODO: support GitLab
 		// TODO: this just won't support independent Git providers?
-        // TODO: add this to validateRepoURL's logic, once we get proper provider registration?
+		// TODO: add this to validateRepoURL's logic, once we get proper provider registration?
 		if (parsed.hostname !== 'github.com')
 			return fail(400, {
 				generic_error: true,
@@ -52,11 +54,11 @@ export const actions = {
 			});
 		// good enuff?
 
-        const github = new GitHubProvider({api_key: GITHUB_API_KEY});
-        const set_repo_res = await github.setTargetRepo({
-            owner: path_parts[0],
-            repo: path_parts[1]
-        });
+		const github = new GitHubProvider({ api_key: GITHUB_API_KEY });
+		const set_repo_res = await github.setTargetRepo({
+			owner: path_parts[0],
+			repo: path_parts[1]
+		});
 		if (set_repo_res != GitHubResponseError.Success) {
 			const cond = set_repo_res == GitHubResponseError.RepoNotFound;
 			return fail(cond ? 404 : 400, {
@@ -75,7 +77,49 @@ export const actions = {
 			})
 		}
 
-		console.log(file_res.value);
+		// do fixed-scan for now
+		// TODO: maybe later fetch all files and scan for links that hasn't been credited properly? (e.g. StackOverflow)
+		// TODO: use a real logging framework!
+		console.log(`[DEBUG] got these as files : ${file_res.value}`);
+		const provider_matches = getValidAnalyzers(file_res.value!);
+		if (provider_matches.length < 1) {
+			return fail(400, {
+				generic_error: true,
+				// TODO: attach a supported scanners  / languages in the message!
+				message: 'No relevant dependency files detected on target repository',
+				url: target_url
+			});
+		}
+
+		console.log(`[DEBUG] Found providers ${provider_matches.map((v) => v.id).join(', ')}`);
+
+		for (let i = 0; i < provider_matches.length; i++) {
+			console.log(`[DEBUG] Running provider \'${provider_matches[i].id}\'`);
+			let matches: string[] = [];
+			for (let j = 0; j < provider_matches[i].match.length; j++) {
+				// https://stackoverflow.com/a/1584377
+				matches = matches.concat(file_res.value!.filter((v) => v === provider_matches[i].match[j]));
+			}
+
+			console.log(`[DEBUG] Repo content matches from pre-defined matchers : ${matches.join(', ')}`);
+			const with_files = new Map<string, string>();
+
+			for (let j = 0; j < matches.length; j++) {
+				const file_cont = await github.getContent(matches[j]);
+				if (file_cont.code != GitHubResponseError.Success) {
+					// FIXME: more robust than this, so that one failure could not dump this entire process
+					// TODO: retry logic!
+					return fail(400, {
+						generic_error: true,
+						// TODO: attach a supported scanners  / languages in the message!
+						message: 'No relevant dependency files detected on target repository',
+						url: target_url
+					})
+				}
+			}
+			//v.fun(v);
+		};
+
 		// TODO: error handling!
 		//console.log(await github.getContent("FreeBSD_old/run.rb"));
 		// TODO: once we get the files, if none match our pre-determined filters, we immediately bail with non-supported repo found (unless the user also chose an option for deep scan (only for detecting unattributed material))
