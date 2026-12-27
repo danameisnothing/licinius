@@ -116,8 +116,10 @@ export const actions = {
 						url: target_url
 					})
 				}
+
+				with_files.set(matches[j], file_cont.value!);
 			}
-			//v.fun(v);
+			provider_matches[i].fun(with_files);
 		};
 
 		// TODO: error handling!

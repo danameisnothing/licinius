@@ -32,6 +32,7 @@
 		"vite": "^8.3.8"
 	},
 	"dependencies": {
-		"octokit": "^5.0.7"
+		"octokit": "^5.0.7",
+		"pip-requirements-js": "^1.0.3"
 	}
 }
