@@ -1,3 +1,5 @@
+npm install --save @types/spdx-expression-parse
+
 # sv
 
 Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).

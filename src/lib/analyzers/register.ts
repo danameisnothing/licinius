@@ -1,4 +1,14 @@
-export type AnalyzerType = (input: Map<string, string>) => void;
+type AnalyzerTestResult = {
+    name: string;
+    description: string;
+};
+type AnalyzerScanResult = {
+    successfulScan: AnalyzerTestResult[];
+    failedScan: AnalyzerTestResult[];
+};
+type AnalyzerError = string | null;
+
+export type AnalyzerType = (input: Map<string, string>) => Promise<[AnalyzerScanResult, AnalyzerError]>;
 
 type AnalyzerInput = {
     id: string;
@@ -7,13 +17,15 @@ type AnalyzerInput = {
     match: string[]; // matches files (e.g. pyproject.toml, requirements.txt)
 };
 
-const analyzers: AnalyzerInput[] = [];
+let analyzers: AnalyzerInput[] = [];
 
 export function registerLanguageAnalyzer(parm: AnalyzerInput): boolean {
-    // to prevent HMR from re-adding to the list
-    if (analyzers.filter((v) => v.id === parm.id).length > 0) {
-        console.log('[WARN] Duplicate entries attempted to be registered, discarding...');
-        return false;
+    // to prevent HMR from doubling the providers
+    const duplicates = analyzers.filter((v) => v.id === parm.id);
+    if (duplicates.length > 0) {
+        console.log('[WARN] Duplicate entries attempted to be registered, discarding old entry...');
+        // too lazy lmao
+        analyzers = analyzers.filter((v) => v.id !== parm.id);
     }
 
     analyzers.push(parm);
