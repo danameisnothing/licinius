@@ -5,7 +5,7 @@ import { validateRepoURL } from '#lib/utils/url-validate.ts';
 import { Octokit } from 'octokit';
 import { GitHubProvider, GitHubResponseError } from '#lib/providers/github.ts';
 import { GITHUB_API_KEY } from '$app/env/private';
-import { getValidAnalyzers } from '#lib/analyzers/register.ts';
+import { getValidAnalyzers, getValidFilesFromAnalyzer } from '#lib/analyzers/register.ts';
 import '#lib/analyzers/includers.ts';
 
 export const actions = {
@@ -90,15 +90,11 @@ export const actions = {
 			});
 		}
 
-		console.log(`[DEBUG] Found providers ${provider_matches.map((v) => v.id).join(', ')}`);
+		console.log(`[DEBUG] Found providers : ${provider_matches.map((v) => v.id).join(', ')}`);
 
 		for (let i = 0; i < provider_matches.length; i++) {
 			console.log(`[DEBUG] Running provider \'${provider_matches[i].id}\'`);
-			let matches: string[] = [];
-			for (let j = 0; j < provider_matches[i].match.length; j++) {
-				// https://stackoverflow.com/a/1584377
-				matches = matches.concat(file_res.value!.filter((v) => v === provider_matches[i].match[j]));
-			}
+			const matches: string[] = getValidFilesFromAnalyzer(file_res.value!, provider_matches[i]);;
 
 			console.log(`[DEBUG] Repo content matches from pre-defined matchers : ${matches.join(', ')}`);
 			const with_files = new Map<string, string>();

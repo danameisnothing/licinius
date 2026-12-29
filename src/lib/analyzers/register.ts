@@ -32,14 +32,17 @@ export function registerLanguageAnalyzer(parm: AnalyzerInput): boolean {
     return true;
 }
 
-// TODO: takes an array of files, and returns multiple possible "providers"
 export function getValidAnalyzers(heuristics: string[]): AnalyzerInput[] {
-    return analyzers.filter((v) => {
-        for (const src of heuristics) {
-            for (const candidate of v.match) {
-                const regMatch = src.match(candidate);
-                if (regMatch !== null && regMatch.filter((e) => e !== null && e !== undefined).length > 0) return true;
-            }
+    return analyzers.filter((v) => getValidFilesFromAnalyzer(heuristics, v).length > 0);
+}
+
+export function getValidFilesFromAnalyzer(heuristics: string[], provider: AnalyzerInput) {
+    const files: string[] = [];
+    for (const src of heuristics) {
+        for (const candidate of provider.match) {
+            const regMatch = src.match(candidate);
+            if (regMatch !== null && regMatch.filter((e) => e !== null && e !== undefined).length > 0) files.push(src);
         }
-    });
+    }
+    return files;
 }
