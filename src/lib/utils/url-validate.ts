@@ -1,23 +1,20 @@
-type Result = {
-	data: boolean;
-	err: string | null;
-};
+import type { Result } from "./try-catch";
 
-export function validateRepoURL(url: string): Result {
+export function validateRepoURL(url: string): Result<URL, string> {
 	const parsed = URL.parse(url);
 	// if null / undefined
 	if (!parsed)
 		return {
-			data: false,
+			data: null,
 			err: 'Invalid URL format received'
 		};
 	if (parsed.port !== '')
 		return {
-			data: false,
+			data: null,
 			err: 'Invalid port specified'
 		};
 	return {
-		data: true,
+		data: parsed,
 		err: null
 	};
 }

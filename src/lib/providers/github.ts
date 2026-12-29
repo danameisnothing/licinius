@@ -59,8 +59,8 @@ export class GitHubProvider {
 
         // yikes : https://dev.to/maafaishal/ts-expect-error-over-ts-ignore-in-typescript-5140
         // @ts-expect-error
-        if (repo_fail && repo_fail.status === 404) return GitHubResponseError.RepoNotFound;
-        else if (repo_fail) return GitHubResponseError.RepoFetchUnknownError;
+        if (repo_fail !== null && repo_fail.status === 404) return GitHubResponseError.RepoNotFound;
+        else if (repo_fail !== null) return GitHubResponseError.RepoFetchUnknownError;
 
         this.owner_target = owner;
         this.repo_target = repo;
@@ -84,7 +84,7 @@ export class GitHubProvider {
 			recursive: 'true' // FIXME: is this required?
 		}));
         this.last_quota = Number.parseInt(res_files?.headers['x-ratelimit-remaining']!);
-        if (tree_fail) return {
+        if (tree_fail !== null) return {
             code: GitHubResponseError.TreeFetchUnknownError,
             value: null
         };
@@ -110,7 +110,7 @@ export class GitHubProvider {
             ref: this.main_branch
 		}));
         this.last_quota = Number.parseInt(content?.headers['x-ratelimit-remaining']!);
-        if (file_fail) return {
+        if (file_fail !== null) return {
             code: GitHubResponseError.ContentFetchUnknownError,
             value: null
         }

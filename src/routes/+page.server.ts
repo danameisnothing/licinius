@@ -10,31 +10,30 @@ import '#lib/analyzers/includers.ts';
 
 export const actions = {
 	submit: async ({ request }) => {
-		const { data: res, err } = await tryCatch(request.formData());
-		if (err) return fail(400, 'Invalid form data format received');
+		const { data: req_res, err: err_req } = await tryCatch(request.formData());
+		if (err_req !== null) return fail(400, 'Invalid form data format received');
 
 		// TODO: maybe change generic_error type to a string, so we could parse it better on the frontend, and style accordingly?
-		const target_url = res.get('repo_url');
+		const target_url = req_res.get('repo_url');
 		if (!target_url)
 			return fail(400, {
 				generic_error: true,
 				message: 'Required `repo_url` field not specified / `repo_url` field is empty',
 				url: target_url
 			});
-		const parse_res = validateRepoURL(target_url.toString());
-		if (!parse_res.data) return fail(400, {
+		const {data: parse_res, err: parse_err} = validateRepoURL(target_url.toString());
+		if (parse_err) return fail(400, {
 			generic_error: true,
-			message: parse_res.err,
+			message: parse_err,
 			url: target_url
 		});
 
-		const parsed = URL.parse(target_url.toString())!;
 		// https://stackoverflow.com/a/13673475
 		// TODO: constants for providers somehow?
 		// TODO: support GitLab
 		// TODO: this just won't support independent Git providers?
 		// TODO: add this to validateRepoURL's logic, once we get proper provider registration?
-		if (parsed.hostname !== 'github.com')
+		if (parse_res.hostname !== 'github.com')
 			return fail(400, {
 				generic_error: true,
 				message: 'Unsupported Git provider, only `github.com` is supported as a provider',
