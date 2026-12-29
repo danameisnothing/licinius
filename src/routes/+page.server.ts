@@ -22,7 +22,7 @@ export const actions = {
 				url: target_url
 			});
 		const {data: parse_res, err: parse_err} = validateRepoURL(target_url.toString());
-		if (parse_err) return fail(400, {
+		if (parse_err !== null) return fail(400, {
 			generic_error: true,
 			message: parse_err,
 			url: target_url
