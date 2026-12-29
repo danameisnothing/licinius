@@ -4,7 +4,7 @@ import parse from 'spdx-expression-parse';
 import { tryCatch } from '#lib/utils/try-catch.ts';
 import type { Result } from '#lib/utils/try-catch.ts';
 import { retryFunc } from '#lib/utils/func-retry.ts';
-import { LICINIUS_SCANNER_RETRY_AMT, LICINIUS_SCANNER_RETRY_DELAY_SEC } from '#lib/constants/constants.ts';
+import { LICINIUS_SCANNER_RETRY_AMT, LICINIUS_SCANNER_RETRY_DELAY_SEC, LICINUS_SCANNER_PYTHON_UA } from '#lib/constants/constants.ts';
 
 // only relevant ones, really
 type PyPIInfoField = {
@@ -23,8 +23,7 @@ async function fetchPythonPackage(name: string): Promise<Result<PyPIResponse, st
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
-                // https://discuss.python.org/t/pre-pep-user-agent-schema-for-http-requests-against-remote-package-indices/104006
-                'User-Agent': 'licinius-scanner/1.0.0 (testnow720@hotmail.com, https://github.com/danameisnothing/licinius)'
+                'User-Agent': LICINUS_SCANNER_PYTHON_UA
             }
         }));
         if (err !== null) return {data: null, err: `Failed to fetch Python package '${name}' from PyPI API`};
@@ -62,7 +61,7 @@ const pythonPortionAnalyze: AnalyzerType = async (input) => {
 
                         const {data: fetch_res, err: err_fetch} = await fetchPythonPackage(pkg_name);
                         if (err_fetch !== null) {
-                            // TODO: don't actually do this! skip this package!
+                            // TODO: don't actually do this! skip this package! with logs too!
                             return {data: null, err: ""};
                         }
 
