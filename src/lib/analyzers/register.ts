@@ -37,7 +37,8 @@ export function getValidAnalyzers(heuristics: string[]): AnalyzerInput[] {
     return analyzers.filter((v) => {
         for (const src of heuristics) {
             for (const candidate of v.match) {
-                if (candidate === src) return true;
+                const regMatch = src.match(candidate);
+                if (regMatch !== null && regMatch.filter((e) => e !== null && e !== undefined).length > 0) return true;
             }
         }
     });

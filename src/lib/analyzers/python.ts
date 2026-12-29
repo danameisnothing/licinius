@@ -1,8 +1,7 @@
 import { parsePipRequirementsFile } from 'pip-requirements-js';
-import { registerLanguageAnalyzer, type AnalyzerType } from "./register";
 import parse from 'spdx-expression-parse';
-import { tryCatch } from '#lib/utils/try-catch.ts';
-import type { Result } from '#lib/utils/try-catch.ts';
+import { registerLanguageAnalyzer, type AnalyzerType } from "./register";
+import { tryCatch, type Result } from '#lib/utils/try-catch.ts';
 import { retryFunc } from '#lib/utils/func-retry.ts';
 import { LICINIUS_SCANNER_RETRY_AMT, LICINIUS_SCANNER_RETRY_DELAY_SEC, LICINUS_SCANNER_PYTHON_UA } from '#lib/constants/constants.ts';
 
@@ -69,10 +68,11 @@ const pythonPortionAnalyze: AnalyzerType = async (input) => {
                         // TODO: oh man, we have to check all of these fields for conflicting licenses
                         // https://pypi.org/project/django-geodata/ has Aladdin Free Public License (AFPL) AND MIT license, yet the repository only lists the MIT license. Confusing
                         // even though Trove classifiers are now deprecated, this is still a sign, like with the above package
+                        //console.log(fetch_res);
 
-                        // in the info.classifier field
-                        // don't know if this could be not specified on the API result or not
                         const license_sig_info = fetch_res.info.classifiers.filter((v) => v.toLowerCase().includes('License')).at(0);
+                        // Sometimes, there's no `license`, `license_expression`, nor `classifiers` fields (e.g. torchcodec)
+                        // in this case, our only option is to scan the repo by ourselves.
                         //if (!license_sig_info)
                     }
                 }
@@ -84,6 +84,6 @@ const pythonPortionAnalyze: AnalyzerType = async (input) => {
     }
     // TODO: proper return!
     return {data: null, err: ""};
-}
+};
 
 registerLanguageAnalyzer({id: 'python', fun: pythonPortionAnalyze, match: ['pyproject.toml', 'requirements.txt']});

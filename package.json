@@ -33,6 +33,7 @@
 	},
 	"dependencies": {
 		"@types/spdx-expression-parse": "^4.0.0",
+		"license-similarity": "^0.2.3",
 		"octokit": "^5.0.7",
 		"pip-requirements-js": "^1.0.3",
 		"spdx-expression-parse": "^5.0.0"
