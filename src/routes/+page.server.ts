@@ -41,7 +41,7 @@ export const actions = {
 			});
 		// FIXME: below validation ASSUMES GitHub! Split onto lib!
 		// Trim the trailing slash, and filter for leading slash in URL causing failure in validation (e.g. `https://github.com/torvalds/linux/`, where the leading slash would cause the array length to not be equal to 2)
-		const path_parts: string[] = parsed.pathname
+		const path_parts: string[] = parse_res.pathname
 			.substring(1)
 			.split('/')
 			.filter((e) => e !== '');

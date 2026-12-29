@@ -1,3 +1,5 @@
+import type { Result } from "#lib/utils/try-catch.ts";
+
 type AnalyzerTestResult = {
     name: string;
     description: string;
@@ -6,9 +8,7 @@ type AnalyzerScanResult = {
     successfulScan: AnalyzerTestResult[];
     failedScan: AnalyzerTestResult[];
 };
-type AnalyzerError = string | null;
-
-export type AnalyzerType = (input: Map<string, string>) => Promise<[AnalyzerScanResult, AnalyzerError]>;
+export type AnalyzerType = (input: Map<string, string>) => Promise<Result<AnalyzerScanResult, string>>;
 
 type AnalyzerInput = {
     id: string;

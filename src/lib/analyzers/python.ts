@@ -38,7 +38,13 @@ async function fetchPythonPackage(name: string): Promise<Result<PyPIResponse, st
     // we can't get the source repository destination if the API call itself returned unusable data...
     if (dec_fail !== null) return {data: null, err: `PyPI API returned unusable data for package '${name}'`};
 
-    return {data: res_dec, err: null};
+    return {data: {
+        info: {
+            classifiers: res_dec['info']['classifiers'],
+            license: res_dec['info']['license'],
+            license_expression: res_dec['info']['license_expression']
+        }
+    }, err: null};
 }
 
 const pythonPortionAnalyze: AnalyzerType = async (input) => {
@@ -54,26 +60,31 @@ const pythonPortionAnalyze: AnalyzerType = async (input) => {
                         const pkg_name = pkg['name'] as string;
                         console.log(`[DEBUG] Found package candidate '${pkg_name}'`);
 
+                        const {data: fetch_res, err: err_fetch} = await fetchPythonPackage(pkg_name);
+                        if (err_fetch !== null) {
+                            // TODO: don't actually do this! skip this package!
+                            return {data: null, err: ""};
+                        }
+
                         // The PyPI API sometimes doesn't even set `license` or `license_expression`, even when the webpage says otherwise (e.g. silero-vad)
                         // TODO: oh man, we have to check all of these fields for conflicting licenses
                         // https://pypi.org/project/django-geodata/ has Aladdin Free Public License (AFPL) AND MIT license, yet the repository only lists the MIT license. Confusing
                         // even though Trove classifiers are now deprecated, this is still a sign, like with the above package
-                        const license_sig_single = res_dec['info']['license'];
-                        const license_sig_expr = res_dec['info']['license_expression'];
+
                         // in the info.classifier field
                         // don't know if this could be not specified on the API result or not
-                        const license_sig_info = (res_dec['info'] as string[]).filter((v) => v.toLowerCase().includes('License')).at(0);
+                        const license_sig_info = fetch_res.info.classifiers.filter((v) => v.toLowerCase().includes('License')).at(0);
                         //if (!license_sig_info)
                     }
                 }
                 break;
             default:
-                // TODO: return
-                break;
+                // TODO: proper return!
+                return {data: null, err: ""};
         }
     }
     // TODO: proper return!
-    return [null, ""];
+    return {data: null, err: ""};
 }
 
 registerLanguageAnalyzer({id: 'python', fun: pythonPortionAnalyze, match: ['pyproject.toml', 'requirements.txt']});
