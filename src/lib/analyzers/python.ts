@@ -55,10 +55,10 @@ async function fetchPythonPackage(name: string): Promise<Result<PyPIResponse, st
     }, err: null};
 }
 
-async function recurseScan(pkg_name: string, graph: DependencyHierarchy, cache: Map<string, PackageCache>, depth: number) {
-    if (depth > 3) {
+async function recurseScan(pkg_name: string, graph: DependencyHierarchy, cache: Map<string, PackageCache>, depth: number): Promise<boolean> {
+    if (depth >= 2) {
         //console.log('About to exceed max depth size, aborting');
-        return;
+        return false;
     }
 
     if (!cache.has(pkg_name)) {
@@ -67,7 +67,7 @@ async function recurseScan(pkg_name: string, graph: DependencyHierarchy, cache: 
         const {data: fetch_res, err: err_fetch} = await fetchPythonPackage(pkg_name);
         if (err_fetch !== null) {
             // TODO: don't actually do this! skip this package! with logs too!
-            return {data: null, err: ""};
+            return false;
         }
 
         // The PyPI API sometimes doesn't even set `license` or `license_expression`, even when the webpage says otherwise (e.g. silero-vad)
@@ -85,6 +85,7 @@ async function recurseScan(pkg_name: string, graph: DependencyHierarchy, cache: 
         // the order of the array is intentional, we'll pick the more recommended existing metric (assuming memory serves me right)
         const truthy_val = [fetch_res.info.license_expression, license_sig_info, fetch_res.info.license].filter((e) => e !== null && e !== undefined).map((e) => e.trim().split("::").at(-1)!.trim()).at(0);
         if (truthy_val !== undefined && truthy_val.trim().length !== 0) {
+            console.log(`[PYTHON] Added package '${pkg_name}'`);
             const norm = spdxCorrect(truthy_val);
             // just hack it together
             // FIXME: null norm
@@ -92,13 +93,14 @@ async function recurseScan(pkg_name: string, graph: DependencyHierarchy, cache: 
             // FIXME: ISC License (ISCL)
             // FIXME: Public Domain
             /*if (norm === null || target.trim().length === 0) *///console.log(pkg_name, target, spdxCorrect(target));
-            graph.dependency = [];
-            graph.dependency.push({
+            // I forgot this can overwrite dependencies...
+            if (graph.dependency === null) graph.dependency = [];
+            const graph_new_idx = graph.dependency.push({
                 name: pkg_name,
                 license: norm,
                 dependency: null,
                 fail: false
-            });
+            }) - 1;
 
             cache.set(pkg_name, {
                 license: norm,
@@ -107,11 +109,14 @@ async function recurseScan(pkg_name: string, graph: DependencyHierarchy, cache: 
             });
 
             // end of the line for this branch
-            if (fetch_res.info.requires_dist === null) return;
+            if (fetch_res.info.requires_dist === null) {
+                depth--;
+                return false;
+            }
 
             for (const dep of fetch_res.info.requires_dist) {
                 // @ts-expect-error
-                await recurseScan(parsePipRequirementsLine(dep)["name"], graph, cache, ++depth);
+                if (await recurseScan(parsePipRequirementsLine(dep)["name"], graph.dependency[graph_new_idx], cache, ++depth) !== true) depth--;
             }
         } else {
             // scrape repo because no license metadata
@@ -120,18 +125,23 @@ async function recurseScan(pkg_name: string, graph: DependencyHierarchy, cache: 
     } else {
         // yes TypeScript, I have checked before
         const cached = cache.get(pkg_name)!;
-        graph.dependency = [];
-        graph.dependency.push({
+        // I forgot this can overwrite dependencies...
+        if (graph.dependency === null) graph.dependency = [];
+        const graph_new_idx = graph.dependency.push({
             name: pkg_name,
             license: cached.license,
             dependency: null,
             fail: false
-        });
+        }) - 1;
 
         // no deps left
-        if (cached.deps === null) return;
+        if (cached.deps === null) {
+            depth--;
+            return false;
+        }
+
         for (const dep of cached.deps) {
-            await recurseScan(dep, graph, cache, ++depth);
+            if (await recurseScan(dep, graph.dependency[graph_new_idx], cache, ++depth) !== true) depth--;
         }
     }
 }
@@ -152,7 +162,7 @@ const pythonPortionAnalyze: AnalyzerType = async (input, graph) => {
                         console.log(`[PYTHON] Found package candidate '${pkg_name}'`);
 
                         // TypeScript doesn't warn you if you forgot an await...
-                        await recurseScan(pkg_name, graph, pkgCache, 1);
+                        await recurseScan(pkg_name, graph, pkgCache, 0);
                     }
                 }
 
