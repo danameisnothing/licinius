@@ -5,7 +5,6 @@ import { validateRepoURL } from '#lib/utils/url-validate.ts';
 import { Octokit } from 'octokit';
 import { GitHubProvider, GitHubResponseError } from '#lib/providers/github.ts';
 import { GITHUB_API_KEY } from '$app/env/private';
-import { getValidAnalyzers, getValidFilesFromAnalyzer, type DependencyHierarchy } from '#lib/analyzers/register.ts';
 import '#lib/analyzers/includers.ts';
 
 export const actions = {

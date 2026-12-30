@@ -1,14 +1,15 @@
 import type { RequestHandler } from './$types';
 import { error } from '@sveltejs/kit';
 
+import { start } from 'workflow/api';
 import { nanoid } from 'nanoid';
 
 import { validateRepoURL } from '#lib/utils/url-validate.ts';
 import { tryCatch } from '#lib/utils/try-catch.ts';
 import { db } from '#lib/db/mongo.ts';
 import type Report from '#lib/models/reports.ts';
+import { scan } from '../../../workflows/scan';
 import { LICINIUS_ID_RETRIEVE_LENGTH } from '#lib/constants/constants.ts';
-import { ObjectId } from 'mongodb';
 
 const reports = db().collection<Report>('reports');
 
@@ -56,10 +57,11 @@ export const POST: RequestHandler = async ({ request }) => {
 			400,
 			'Invalid GitHub repository given, check for typos in the repository destination'
 		);
-
+	
+	const tid = await generateEmptyID();
 	const { err } = await tryCatch(
 		reports.insertOne({
-			_id: await generateEmptyID(),
+			_id: tid,
 			provider: 'github.com', // FIXME: HARDCODED!
 			repo_owner: path_parts[0],
 			repo_name: path_parts[1],
@@ -68,6 +70,8 @@ export const POST: RequestHandler = async ({ request }) => {
 		})
 	);
 	if (err !== null) return error(500, 'Unknown error occured when trying contact the database');
+
+	await start(scan, [tid]);
 
 	// https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/202
 	return new Response(null, { status: 202 });

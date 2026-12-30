@@ -21,6 +21,7 @@
 		"@sveltejs/adapter-auto": "^8.0.1",
 		"@sveltejs/kit": "^3.2.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"@swc/core-win32-x64-msvc": "^1.16.32",
 		"@tailwindcss/vite": "^4.3.5",
 		"prettier": "^3.10.1",
 		"prettier-plugin-svelte": "^4.1.1",
@@ -41,6 +42,8 @@
 		"octokit": "^5.0.7",
 		"pip-requirements-js": "^1.0.3",
 		"spdx-correct": "^4.0.0",
-		"spdx-expression-parse": "^5.0.0"
-	}
+		"spdx-expression-parse": "^5.0.0",
+		"workflow": "^5.13.2"
+	},
+	"overrides": { "@swc/core": "1.15.33" }
 }

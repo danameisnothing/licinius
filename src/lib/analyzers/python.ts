@@ -155,7 +155,7 @@ async function recurseScan(pkg_name: string, graph: DependencyHierarchy, cache: 
     }
 }
 
-const pythonPortionAnalyze: AnalyzerType = async (input, graph) => {
+export const pythonPortionAnalyze: AnalyzerType = async (input, graph) => {
     // so we don't get banned from the PyPI API
     const pkgCache: Map<string, PackageCache> = new Map<string, PackageCache>();
     // can't find any nice libraries for PyPI on npm, so we hand-roll our own
@@ -185,5 +185,3 @@ const pythonPortionAnalyze: AnalyzerType = async (input, graph) => {
     // TODO: proper return!
     return {data: null, err: ""};
 };
-
-registerLanguageAnalyzer({id: 'python', fun: pythonPortionAnalyze, match: ['pyproject.toml', 'requirements.txt']});

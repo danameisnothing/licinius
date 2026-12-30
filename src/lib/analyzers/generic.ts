@@ -1,7 +1,7 @@
 import { identifyLicense } from 'license-similarity';
 import { registerLanguageAnalyzer, type AnalyzerType } from "./register";
 
-const genericPortionAnalyze: AnalyzerType = async (input, graph) => {
+export const genericPortionAnalyze: AnalyzerType = async (input, graph) => {
     for (const [k, v] of input) {
         const license = identifyLicense(v);
         if (license !== undefined) {
@@ -13,5 +13,3 @@ const genericPortionAnalyze: AnalyzerType = async (input, graph) => {
     // TODO: return
     return {data: null, err: ''};
 };
-
-registerLanguageAnalyzer({id: 'generic', fun: genericPortionAnalyze, match: ['LICENSE(\..+)?', 'COPYING(\..+)?']});

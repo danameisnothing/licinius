@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import adapter from '@sveltejs/adapter-vercel';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
+import { workflowPlugin } from 'workflow/sveltekit';
 
 export default defineConfig({
 	plugins: [
@@ -20,6 +21,7 @@ export default defineConfig({
 			adapter: adapter({
 				runtime: 'bun1.4.x'
 			})
-		})
+		}),
+		workflowPlugin()
 	]
 });

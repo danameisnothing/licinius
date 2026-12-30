@@ -8,11 +8,11 @@ type RepoParameters = {
 	owner: string;
 	repo: string;
 };
-type FilesResult = {
+export type FilesResult = {
     code: GitHubResponseError;
     value: string[] | null;
 };
-type FileContentResult = {
+export type FileContentResult = {
     code: GitHubResponseError;
     value: string | null;
 }
