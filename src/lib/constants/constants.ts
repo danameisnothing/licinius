@@ -48,6 +48,11 @@ export const LICINIUS_SCANNER_GENERIC_SUPPORTED_LICENSES = [
 		lowerIncompatible: LICINUS_SCANNER_GENERIC_INCOMPATIBLE_PERMISSIVE_STANDARD
 	},
 	{
+		id: 'CC0-1.0',
+		name: 'Creative Commons Zero v1.0 Universal',
+		lowerIncompatible: LICINUS_SCANNER_GENERIC_INCOMPATIBLE_PERMISSIVE_STANDARD
+	},
+	{
 		id: 'AGPL-3.0-only',
 		name: 'GNU Affero General Public License v3.0 only',
 		lowerIncompatible: []

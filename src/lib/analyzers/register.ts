@@ -1,14 +1,20 @@
 import type { Result } from "#lib/utils/try-catch.ts";
 
-type AnalyzerTestResult = {
+/*type AnalyzerTestResult = {
     name: string;
     description: string;
 };
 type AnalyzerScanResult = {
     successfulScan: AnalyzerTestResult[];
     failedScan: AnalyzerTestResult[];
+};*/
+export type DependencyHierarchy = {
+    name: string;
+    license: string | null;
+    dependency: DependencyHierarchy[] | null;
+    fail: boolean;
 };
-export type AnalyzerType = (input: Map<string, string>) => Promise<Result<AnalyzerScanResult, string>>;
+export type AnalyzerType = (input: Map<string, string>, graph: DependencyHierarchy) => Promise<Result<DependencyHierarchy, string>>;
 
 type AnalyzerInput = {
     id: string;

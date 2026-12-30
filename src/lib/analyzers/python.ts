@@ -1,6 +1,7 @@
-import { parsePipRequirementsFile } from 'pip-requirements-js';
+import { parsePipRequirementsFile, parsePipRequirementsLine } from 'pip-requirements-js';
 import parse from 'spdx-expression-parse';
-import { registerLanguageAnalyzer, type AnalyzerType } from "./register";
+import spdxCorrect from 'spdx-correct';
+import { registerLanguageAnalyzer, type AnalyzerType, type DependencyHierarchy } from "./register";
 import { tryCatch, type Result } from '#lib/utils/try-catch.ts';
 import { retryFunc } from '#lib/utils/func-retry.ts';
 import { LICINIUS_SCANNER_RETRY_AMT, LICINIUS_SCANNER_RETRY_DELAY_SEC, LICINUS_SCANNER_PYTHON_UA } from '#lib/constants/constants.ts';
@@ -10,9 +11,16 @@ type PyPIInfoField = {
     classifiers: string[];
     license: string | null;
     license_expression: string | null;
+    project_url: string | null;
+    requires_dist: string[] | null;
 };
 type PyPIResponse = {
     info: PyPIInfoField;
+};
+
+type PackageCache = {
+    license: string | null;
+    deps: string[] | null;
 };
 
 async function fetchPythonPackage(name: string): Promise<Result<PyPIResponse, string>> {
@@ -40,12 +48,97 @@ async function fetchPythonPackage(name: string): Promise<Result<PyPIResponse, st
         info: {
             classifiers: res_dec['info']['classifiers'],
             license: res_dec['info']['license'],
-            license_expression: res_dec['info']['license_expression']
+            license_expression: res_dec['info']['license_expression'],
+            project_url: res_dec['info']['project_url'],
+            requires_dist: res_dec['info']['requires_dist'],
         }
     }, err: null};
 }
 
-const pythonPortionAnalyze: AnalyzerType = async (input) => {
+async function recurseScan(pkg_name: string, graph: DependencyHierarchy, cache: Map<string, PackageCache>, depth: number) {
+    if (depth > 3) {
+        //console.log('About to exceed max depth size, aborting');
+        return;
+    }
+
+    if (!cache.has(pkg_name)) {
+        //console.log(`[PYTHON] Using non-cached package stats for package '${pkg_name}'`);
+
+        const {data: fetch_res, err: err_fetch} = await fetchPythonPackage(pkg_name);
+        if (err_fetch !== null) {
+            // TODO: don't actually do this! skip this package! with logs too!
+            return {data: null, err: ""};
+        }
+
+        // The PyPI API sometimes doesn't even set `license` or `license_expression`, even when the webpage says otherwise (e.g. silero-vad)
+        // TODO: oh man, we have to check all of these fields for conflicting licenses
+        // https://pypi.org/project/django-geodata/ has Aladdin Free Public License (AFPL) AND MIT license, yet the repository only lists the MIT license. Confusing
+        // even though Trove classifiers are now deprecated, this is still a sign, like with the above package
+        const license_sig_info = fetch_res.info.classifiers.filter((v) => v.toLowerCase().includes('License ::'.toLowerCase())).at(0);
+        // Sometimes, there's no `license`, `license_expression`, nor `classifiers` fields (e.g. torchcodec)
+        // in this case, our only option is to scan the repo by ourselves.
+        // yikes
+        // we trust license_expression, then the sig_info, then license
+        // source : some article on PyPI I read, I forgor
+        // this map() is only for license_sig_info lmao. hope there'll be no unforseen consequences
+        // https://stackoverflow.com/a/71242061
+        // the order of the array is intentional, we'll pick the more recommended existing metric (assuming memory serves me right)
+        const truthy_val = [fetch_res.info.license_expression, license_sig_info, fetch_res.info.license].filter((e) => e !== null && e !== undefined).map((e) => e.trim().split("::").at(-1)!.trim()).at(0);
+        if (truthy_val !== undefined && truthy_val.trim().length !== 0) {
+            const norm = spdxCorrect(truthy_val);
+            // just hack it together
+            // FIXME: null norm
+            // FIXME: license field as fallback dumps full license text instead of SPDX identifiers
+            // FIXME: ISC License (ISCL)
+            // FIXME: Public Domain
+            /*if (norm === null || target.trim().length === 0) *///console.log(pkg_name, target, spdxCorrect(target));
+            graph.dependency = [];
+            graph.dependency.push({
+                name: pkg_name,
+                license: norm,
+                dependency: null,
+                fail: false
+            });
+
+            cache.set(pkg_name, {
+                license: norm,
+                // @ts-expect-error
+                deps: (fetch_res.info.requires_dist === null) ? null : fetch_res.info.requires_dist.map((v) => parsePipRequirementsLine(v)["name"]),
+            });
+
+            // end of the line for this branch
+            if (fetch_res.info.requires_dist === null) return;
+
+            for (const dep of fetch_res.info.requires_dist) {
+                // @ts-expect-error
+                await recurseScan(parsePipRequirementsLine(dep)["name"], graph, cache, ++depth);
+            }
+        } else {
+            // scrape repo because no license metadata
+            console.log(`[PYTHON] Package '${pkg_name}' has no license on PyPI (best license val : '${truthy_val}')`);
+        }
+    } else {
+        // yes TypeScript, I have checked before
+        const cached = cache.get(pkg_name)!;
+        graph.dependency = [];
+        graph.dependency.push({
+            name: pkg_name,
+            license: cached.license,
+            dependency: null,
+            fail: false
+        });
+
+        // no deps left
+        if (cached.deps === null) return;
+        for (const dep of cached.deps) {
+            await recurseScan(dep, graph, cache, ++depth);
+        }
+    }
+}
+
+const pythonPortionAnalyze: AnalyzerType = async (input, graph) => {
+    // so we don't get banned from the PyPI API
+    const pkgCache: Map<string, PackageCache> = new Map<string, PackageCache>();
     // can't find any nice libraries for PyPI on npm, so we hand-roll our own
     // https://stackoverflow.com/a/44570060
     for (const [k, v] of input) {
@@ -56,26 +149,14 @@ const pythonPortionAnalyze: AnalyzerType = async (input) => {
                     if (pkg.hasOwnProperty("name")) {
                         // @ts-expect-error
                         const pkg_name = pkg['name'] as string;
-                        console.log(`[DEBUG] Found package candidate '${pkg_name}'`);
+                        console.log(`[PYTHON] Found package candidate '${pkg_name}'`);
 
-                        const {data: fetch_res, err: err_fetch} = await fetchPythonPackage(pkg_name);
-                        if (err_fetch !== null) {
-                            // TODO: don't actually do this! skip this package! with logs too!
-                            return {data: null, err: ""};
-                        }
-
-                        // The PyPI API sometimes doesn't even set `license` or `license_expression`, even when the webpage says otherwise (e.g. silero-vad)
-                        // TODO: oh man, we have to check all of these fields for conflicting licenses
-                        // https://pypi.org/project/django-geodata/ has Aladdin Free Public License (AFPL) AND MIT license, yet the repository only lists the MIT license. Confusing
-                        // even though Trove classifiers are now deprecated, this is still a sign, like with the above package
-                        //console.log(fetch_res);
-
-                        const license_sig_info = fetch_res.info.classifiers.filter((v) => v.toLowerCase().includes('License')).at(0);
-                        // Sometimes, there's no `license`, `license_expression`, nor `classifiers` fields (e.g. torchcodec)
-                        // in this case, our only option is to scan the repo by ourselves.
-                        //if (!license_sig_info)
+                        // TypeScript doesn't warn you if you forgot an await...
+                        await recurseScan(pkg_name, graph, pkgCache, 1);
                     }
                 }
+
+                console.log(JSON.stringify(graph));
                 break;
             default:
                 // TODO: proper return!

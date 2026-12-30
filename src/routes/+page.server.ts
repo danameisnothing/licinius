@@ -5,7 +5,7 @@ import { validateRepoURL } from '#lib/utils/url-validate.ts';
 import { Octokit } from 'octokit';
 import { GitHubProvider, GitHubResponseError } from '#lib/providers/github.ts';
 import { GITHUB_API_KEY } from '$app/env/private';
-import { getValidAnalyzers, getValidFilesFromAnalyzer } from '#lib/analyzers/register.ts';
+import { getValidAnalyzers, getValidFilesFromAnalyzer, type DependencyHierarchy } from '#lib/analyzers/register.ts';
 import '#lib/analyzers/includers.ts';
 
 export const actions = {
@@ -92,6 +92,12 @@ export const actions = {
 
 		console.log(`[DEBUG] Found providers : ${provider_matches.map((v) => v.id).join(', ')}`);
 
+		const dependencies: DependencyHierarchy = {
+			name: path_parts[1],
+			dependency: null, // PLACEHOLDER
+			license: null, // PLACEHOLDER
+			fail: false
+		};
 		for (let i = 0; i < provider_matches.length; i++) {
 			console.log(`[DEBUG] Running provider \'${provider_matches[i].id}\'`);
 			const matches: string[] = getValidFilesFromAnalyzer(file_res.value!, provider_matches[i]);;
@@ -114,7 +120,7 @@ export const actions = {
 
 				with_files.set(matches[j], file_cont.value!);
 			}
-			provider_matches[i].fun(with_files);
+			provider_matches[i].fun(with_files, dependencies);
 		};
 
 		// TODO: error handling!

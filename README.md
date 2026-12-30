@@ -1,4 +1,5 @@
-npm install --save @types/spdx-expression-parse
+bun install --save @types/spdx-expression-parse
+bun install --save @types/spdx-correct
 
 # sv
 
