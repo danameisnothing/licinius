@@ -74,5 +74,7 @@ export const POST: RequestHandler = async ({ request }) => {
 	await start(scan, [tid]);
 
 	// https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/202
-	return new Response(null, { status: 202 });
+	return Response.json({
+		'id': tid
+	}, { status: 202 });
 };
