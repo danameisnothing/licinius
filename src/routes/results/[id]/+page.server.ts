@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 
-import { db } from '#lib/db/mongo.ts';
+import { getDb } from '#lib/db/mongo.ts';
 import type Report from '#lib/models/reports.ts';
 
 function serializeReport(report: Report) {
@@ -19,7 +19,7 @@ function serializeReport(report: Report) {
 }
 
 export const load: PageServerLoad = async ({ params }) => {
-	const reports = db().collection<Report>('reports');
+	const reports = (await getDb()).collection<Report>('reports');
 	const report = await reports.findOne({ _id: params.id });
 	if (report === null) throw error(404, 'Scan not found');
 

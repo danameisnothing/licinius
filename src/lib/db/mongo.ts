@@ -1,10 +1,29 @@
-import { MongoClient } from 'mongodb';
+import { MongoClient, type Db } from 'mongodb';
 
-import { tryCatch, type Result } from '#lib/utils/try-catch.ts';
 import { MONGODB_URI, MONGODB_DBNAME } from '$app/env/private';
 
 // inspiration from : https://github.com/bberkay/sveltekit-mongodb/
-const mongodb = new MongoClient(MONGODB_URI);
+let client: MongoClient | null = null;
+let connecting: Promise<MongoClient> | null = null;
 
-export const connect = async (): Promise<Result<MongoClient, Error>> => await tryCatch(mongodb.connect());
-export const db = () => mongodb.db(MONGODB_DBNAME);
+async function getClient(): Promise<MongoClient> {
+	if (client) return client;
+	if (connecting === null) {
+		connecting = new MongoClient(MONGODB_URI)
+			.connect()
+			.then((connected) => {
+				client = connected;
+				return connected;
+			})
+			.catch((err) => {
+				connecting = null;
+				throw err;
+			});
+	}
+	return connecting;
+}
+
+export async function getDb(): Promise<Db> {
+	const connected = await getClient();
+	return connected.db(MONGODB_DBNAME);
+}

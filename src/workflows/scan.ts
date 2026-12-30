@@ -1,7 +1,7 @@
 import { FatalError, getWritable } from 'workflow';
 
 import type Report from '#lib/models/reports.ts';
-import { db } from '#lib/db/mongo.ts';
+import { getDb } from '#lib/db/mongo.ts';
 import { GitHubProvider, GitHubResponseError, type FilesResult } from '#lib/providers/github.ts';
 import {
 	getValidAnalyzers,
@@ -44,7 +44,7 @@ async function getReport(id: string) {
 	installConsoleStream();
 	await emitStage('loading', 'Loading scan request from the database...');
 
-	const reports = db().collection<Report>('reports');
+	const reports = (await getDb()).collection<Report>('reports');
 
 	// simply let Vercel retry if any exception occured
 	const rep = await reports.findOne({
@@ -153,7 +153,7 @@ async function finalizeScan(id: string, result: DependencyHierarchy) {
 
 	installConsoleStream();
 
-	const reports = db().collection<Report>('reports');
+	const reports = (await getDb()).collection<Report>('reports');
 	await reports.updateOne({ _id: id }, { $set: { finished: true, result, error: null } });
 
 	await emitEvent({ type: 'result', result, timestamp: nowISO() });
@@ -165,7 +165,7 @@ async function failScan(id: string, message: string) {
 
 	installConsoleStream();
 
-	const reports = db().collection<Report>('reports');
+	const reports = (await getDb()).collection<Report>('reports');
 	await reports.updateOne({ _id: id }, { $set: { finished: true, error: message } });
 
 	console.error(`[SCAN] Failed : ${message}`);

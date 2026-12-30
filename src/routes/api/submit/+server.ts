@@ -6,14 +6,13 @@ import { nanoid } from 'nanoid';
 
 import { validateRepoURL } from '#lib/utils/url-validate.ts';
 import { tryCatch } from '#lib/utils/try-catch.ts';
-import { db } from '#lib/db/mongo.ts';
+import { getDb } from '#lib/db/mongo.ts';
 import type Report from '#lib/models/reports.ts';
 import { scan } from '../../../workflows/scan';
 import { LICINIUS_ID_RETRIEVE_LENGTH } from '#lib/constants/constants.ts';
 
-const reports = db().collection<Report>('reports');
-
 async function generateEmptyID(): Promise<string> {
+	const reports = (await getDb()).collection<Report>('reports');
 	while (true) {
 		const tid = nanoid(LICINIUS_ID_RETRIEVE_LENGTH);
 		if (
@@ -58,6 +57,7 @@ export const POST: RequestHandler = async ({ request }) => {
 			'Invalid GitHub repository given, check for typos in the repository destination'
 		);
 	
+	const reports = (await getDb()).collection<Report>('reports');
 	const tid = await generateEmptyID();
 	const { err } = await tryCatch(
 		reports.insertOne({

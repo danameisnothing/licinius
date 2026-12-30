@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getRun } from 'workflow/api';
 
-import { db } from '#lib/db/mongo.ts';
+import { getDb } from '#lib/db/mongo.ts';
 import type Report from '#lib/models/reports.ts';
 import type { ScanEvent } from '#lib/utils/stream-log.ts';
 
@@ -18,7 +18,7 @@ function sseMessage(event: ScanEvent | { type: 'heartbeat'; timestamp: string },
 }
 
 export const GET: RequestHandler = async ({ params, request }) => {
-	const reports = db().collection<Report>('reports');
+	const reports = (await getDb()).collection<Report>('reports');
 	const report = await reports.findOne({ _id: params.id });
 	if (report === null) return error(404, 'Scan not found');
 
