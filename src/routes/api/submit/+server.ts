@@ -71,7 +71,20 @@ export const POST: RequestHandler = async ({ request }) => {
 	);
 	if (err !== null) return error(500, 'Unknown error occured when trying contact the database');
 
-	await start(scan, [tid]);
+	const { data: run, err: err_start } = await tryCatch(start(scan, [tid]));
+	if (err_start !== null || run === null) {
+		await reports.updateOne(
+			{ _id: tid },
+			{ $set: { finished: true, error: 'Failed to start the scan workflow' } }
+		);
+		return error(500, 'Unknown error occured when starting the scan workflow');
+	}
+
+	const { err: err_update } = await tryCatch(
+		reports.updateOne({ _id: tid }, { $set: { run_id: run.runId } })
+	);
+	if (err_update !== null)
+		return error(500, 'Unknown error occured when saving the workflow run ID');
 
 	// https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/202
 	return Response.json({

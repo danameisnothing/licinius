@@ -8,6 +8,7 @@
         "@sveltejs/adapter-vercel": "^7.0.5",
         "@types/spdx-correct": "^3.1.3",
         "@types/spdx-expression-parse": "^4.0.0",
+        "@vercel/sdk": "^1.28.82",
         "license-similarity": "^0.2.3",
         "mongodb": "^8.0.0",
         "nanoid": "^6.0.2",
@@ -343,6 +344,8 @@
     "@vercel/oidc": ["@vercel/oidc@6.0.5", "", { "dependencies": { "@vercel/cli-config": "0.6.1", "@vercel/cli-exec": "2.0.2" } }, "sha512-frCQiD5rDju6uRC1ITbF7T3rqkyejazmN6CpEyGe9ezJk0mpVhZ6MV1LEdpp6v6WBvJq41JhzEdfqu8v5kPH1g=="],
 
     "@vercel/queue": ["@vercel/queue@0.12.1", "", { "dependencies": { "@vercel/oidc": "^5.0.2", "minimatch": "^10.2.4", "mixpart": "0.0.7", "picocolors": "^1.1.1" }, "peerDependencies": { "@opentelemetry/api": "^1.0.0" }, "optionalPeers": ["@opentelemetry/api"] }, "sha512-ejrjgEeQI3MkFRIwfvwV4VZGCLJS8eTYskwnJwJiw7Ts0qfi6ExlzAZiNmbRS9KSdaNDTo1akqjX5frLWT/3ig=="],
+
+    "@vercel/sdk": ["@vercel/sdk@1.28.82", "", { "dependencies": { "zod": "^3.25.0 || ^4.6.6" } }, "sha512-m7WUBVdPHgitqz/W1aCWay90RYtgarnmE6jekIfnFTy+/vdSzFg3f4VwIMjltlaEChSpUwYT0CKyUa/Fqy6NiQ=="],
 
     "@workflow/astro": ["@workflow/astro@5.0.28", "", { "dependencies": { "@workflow/builders": "5.4.0", "@workflow/rollup": "5.0.28", "@workflow/vite": "5.1.3" } }, "sha512-jIvr02c1wW8tlo3SneTU7EgrTdXwMgca+hSufFoiE23Px9gAMcxCgFr0xd8tDl3dUWPm2Nvj5MjRV13PkgecRQ=="],
 

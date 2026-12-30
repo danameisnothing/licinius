@@ -13,6 +13,8 @@ export type DependencyHierarchy = {
     license: string | null;
     dependency: DependencyHierarchy[] | null;
     fail: boolean;
+    // true: compatible with parent license, false: incompatible, null: unknown
+    compatible: boolean | null;
 };
 export type AnalyzerType = (input: Map<string, string>, graph: DependencyHierarchy) => Promise<Result<DependencyHierarchy, string>>;
 

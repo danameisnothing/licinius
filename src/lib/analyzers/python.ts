@@ -4,6 +4,8 @@ import spdxCorrect from 'spdx-correct';
 import { registerLanguageAnalyzer, type AnalyzerType, type DependencyHierarchy } from "./register";
 import { tryCatch, type Result } from '#lib/utils/try-catch.ts';
 import { retryFunc } from '#lib/utils/func-retry.ts';
+import { emitEvent, nowISO } from '#lib/utils/stream-log.ts';
+import { isLicenseCompatible } from '#lib/utils/license.ts';
 import { LICINIUS_SCANNER_RETRY_AMT, LICINIUS_SCANNER_RETRY_DELAY_SEC, LICINUS_SCANNER_PYTHON_UA } from '#lib/constants/constants.ts';
 
 // only relevant ones, really
@@ -96,12 +98,29 @@ async function recurseScan(pkg_name: string, graph: DependencyHierarchy, cache: 
             /*if (norm === null || target.trim().length === 0) *///console.log(pkg_name, target, spdxCorrect(target));
             // I forgot this can overwrite dependencies...
             if (graph.dependency === null) graph.dependency = [];
-            const graph_new_idx = graph.dependency.push({
+            const compatible = isLicenseCompatible(graph.license, norm);
+            			const graph_new_idx = graph.dependency.push({
                 name: pkg_name,
                 license: norm,
                 dependency: null,
-                fail: false
+                fail: false,
+                compatible
             }) - 1;
+
+            if (compatible === false) {
+                console.warn(`[PYTHON] Package '${pkg_name}' (${norm}) is incompatible with parent '${graph.name}' (${graph.license})`);
+            }
+
+            await emitEvent({
+                type: 'dependency',
+                name: pkg_name,
+                license: norm,
+                parent: graph.name,
+                depth,
+                cached: false,
+                compatible,
+                timestamp: nowISO()
+            });
 
             cache.set(pkg_name, {
                 license: norm,
@@ -133,12 +152,25 @@ async function recurseScan(pkg_name: string, graph: DependencyHierarchy, cache: 
         const cached = cache.get(pkg_name)!;
         // I forgot this can overwrite dependencies...
         if (graph.dependency === null) graph.dependency = [];
-        const graph_new_idx = graph.dependency.push({
+        const compatible = isLicenseCompatible(graph.license, cached.license);
+        		const graph_new_idx = graph.dependency.push({
             name: pkg_name,
             license: cached.license,
             dependency: null,
-            fail: false
+            fail: false,
+            compatible
         }) - 1;
+
+        await emitEvent({
+            type: 'dependency',
+            name: pkg_name,
+            license: cached.license,
+            parent: graph.name,
+            depth,
+            cached: true,
+            compatible,
+            timestamp: nowISO()
+        });
 
         // no deps left
         if (cached.deps === null) {
