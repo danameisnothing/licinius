@@ -5,7 +5,7 @@ const genericPortionAnalyze: AnalyzerType = async (input, graph) => {
     for (const [k, v] of input) {
         const license = identifyLicense(v);
         if (license !== undefined) {
-            console.log(`[DEBUG] Found license on file '${k}' as '${license}'`);
+            console.log(`[GENERIC] Found license on file '${k}' as '${license}'`);
             graph.license = license;
             break;
         }

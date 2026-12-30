@@ -56,6 +56,7 @@ async function fetchPythonPackage(name: string): Promise<Result<PyPIResponse, st
 }
 
 async function recurseScan(pkg_name: string, graph: DependencyHierarchy, cache: Map<string, PackageCache>, depth: number): Promise<boolean> {
+    // TODO: make this configurable to the user
     if (depth >= 2) {
         //console.log('About to exceed max depth size, aborting');
         return false;
@@ -118,9 +119,14 @@ async function recurseScan(pkg_name: string, graph: DependencyHierarchy, cache: 
                 // @ts-expect-error
                 if (await recurseScan(parsePipRequirementsLine(dep)["name"], graph.dependency[graph_new_idx], cache, ++depth) !== true) depth--;
             }
+
+            // TODO:
+            return false;
         } else {
             // scrape repo because no license metadata
             console.log(`[PYTHON] Package '${pkg_name}' has no license on PyPI (best license val : '${truthy_val}')`);
+            // TODO:
+            return false;
         }
     } else {
         // yes TypeScript, I have checked before
@@ -143,6 +149,9 @@ async function recurseScan(pkg_name: string, graph: DependencyHierarchy, cache: 
         for (const dep of cached.deps) {
             if (await recurseScan(dep, graph.dependency[graph_new_idx], cache, ++depth) !== true) depth--;
         }
+
+        // TODO:
+        return false;
     }
 }
 
